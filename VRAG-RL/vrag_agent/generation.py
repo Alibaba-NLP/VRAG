@@ -118,6 +118,11 @@ class LLMGenerationManager:
         merge_length = self.processor.image_processor.merge_size**2
         # print(self.retrievaled_images)
         for idx, obs_item in enumerate(next_obs):
+            if isinstance(obs_item, list) and (not obs_item or isinstance(obs_item[0], dict)):
+                # Select evidence only from this trajectory, even if all hits are repeats.
+                obs_item = [hit for hit in obs_item if hit["image_file"] not in self.retrievaled_images[idx]]
+                if not obs_item:
+                    obs_item = "\n<|im_start|>user\nNo new images found.<|im_end|>\n<|im_start|>assistant\n"
             # invalid
             if isinstance(obs_item,str):
                 next_obs_str.append(obs_item)
@@ -156,14 +161,9 @@ class LLMGenerationManager:
                     multi_modal_inputs.append(BatchFeature(dict())) 
             # ret image
             elif isinstance(obs_item,list) and isinstance(obs_item[0],dict):
-                img_file_list = [item['image_file'] for item in obs_item]
-                for image_item in img_file_list:
-                    if image_item not in self.retrievaled_images[idx]:
-                        self.retrievaled_images[idx].append(image_item)
-                        # input_images_list = img_file_list[:1]
-                        input_images_list = [image_item]
-                        break
-
+                image_item = obs_item[0]["image_file"]
+                self.retrievaled_images[idx].append(image_item)
+                input_images_list = [image_item]
                 raw_images_list = [process_image(image, 512*28*28, 256*28*28) for image in input_images_list]
 
                 multi_modal_data.append({'image': raw_images_list})
