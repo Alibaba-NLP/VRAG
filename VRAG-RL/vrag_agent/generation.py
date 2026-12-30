@@ -597,6 +597,12 @@ class LLMGenerationManager:
                 for i in range(0, len(search_queries), batch_size):
                     batch_queries = search_queries[i:i + batch_size]
                     response = requests.get(self.config.search_url, params={"queries": batch_queries})
+                    if response.status_code == 405:
+                        # The bundled search_engine API accepts POST and needs image-list mode.
+                        response = requests.post(
+                            self.config.search_url, json={"queries": batch_queries, "vrag_ret": True}
+                        )
+                    response.raise_for_status()
                     search_results_single_batch = response.json()
                     search_results.extend(search_results_single_batch)
                 assert len(search_results) == sum([1 for action in cur_actions if action == 'search'])
