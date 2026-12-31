@@ -47,7 +47,7 @@ def calculate_anls(gold_labels, prediction, threshold=0.7):
     return max(max_scores)
 def compute_score(predict_str: str, ground_truth: str, extra_info) -> float:
     predict_str = remove_text_between_tags(predict_str)
-    format_reward_value=compute_format_reward_only(predict_str)
+    format_reward_value = compute_format_reward_only(predict_str, ground_truth, extra_info)
 
     if format_reward_value==1.0:
         answer = get_answer_from_predict_str(predict_str)
@@ -62,7 +62,7 @@ def remove_text_between_tags(text):
     # 使用正则表达式匹配<|im_start|>和<|im_end|>之间的内容以及这两个标签
     pattern = r'<\|im_start\|>user.*?<\|im_end\|>'
     # 替换匹配到的内容为空字符串
-    result = re.sub(pattern, '', text)
+    result = re.sub(pattern, '', text, flags=re.DOTALL)
     return result
 def compute_format_reward_only(predict_str: str, ground_truth: str, extra_info) -> float:
     predict_str = remove_text_between_tags(predict_str)
